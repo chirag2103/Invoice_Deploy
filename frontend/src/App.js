@@ -8,6 +8,7 @@ import PageLoader from './components/PageLoader';
 const InvoiceForm = lazy(() => import('./components/InvoiceForm'));
 const Print = lazy(() => import('./components/Print'));
 const InvoiceList = lazy(() => import('./components/InvoiceList'));
+const Sales = lazy(() => import('./pages/Sales'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Transaction = lazy(() => import('./pages/Transaction'));
 const CustomerInvoices = lazy(() => import('./pages/CustomerInvoices'));
@@ -234,6 +235,14 @@ function App() {
             element={
               <ProtectedRoute>
                 <ChallanList />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path='/admin/sales'
+            element={
+              <ProtectedRoute>
+                <Sales />
               </ProtectedRoute>
             }
           />

@@ -83,6 +83,13 @@ const DivOne = ({ location, onNavigate }) => (
         onNavigate={onNavigate}
       />
       <Li
+        url='/admin/sales'
+        text='Sales & Follow-ups'
+        Icon={IoIosPeople}
+        location={location}
+        onNavigate={onNavigate}
+      />
+      <Li
         url='/admin/invoice/new'
         text='Create Invoice'
         Icon={AiFillFileText}
