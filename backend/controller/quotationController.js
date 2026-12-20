@@ -1,4 +1,5 @@
 import Quotation from '../models/Quotation.js';
+import SalesLead from '../models/SalesLead.js';
 import Customer from '../models/Customer.js';
 import catchAsyncError from '../middlewares/catchAsyncError.js';
 import ErrorHandler from '../utils/errorHandler.js';
@@ -118,8 +119,22 @@ export const getQuotations = catchAsyncError(async (req, res, next) => {
     getAvailableFinancialYearsForUser(Quotation, req.user.id),
   ]);
 
+  const tracked = await SalesLead.find({
+    user: req.user.id,
+    quotation: { $in: data.map((quote) => quote._id) },
+  }).select('quotation stage followUp').lean();
+  const byQuotation = new Map(
+    tracked.map(({ quotation, stage, followUp }) => [
+      String(quotation),
+      { stage, followUp },
+    ])
+  );
+
   res.status(200).json({
-    quotations: data,
+    quotations: data.map((quote) => ({
+      ...quote,
+      sales: byQuotation.get(String(quote._id)) || null,
+    })),
     pagination,
     availableFinancialYears,
     currentFinancialYear: getFinancialYearInfo().financialYearLabel,

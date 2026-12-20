@@ -153,6 +153,7 @@ const QuotationList = () => {
                 <th>Customer</th>
                 <th>Date</th>
                 <th>Total</th>
+                <th>Sales</th>
                 <th>Print</th>
                 <th>Convert</th>
                 <th>Edit</th>
@@ -171,6 +172,19 @@ const QuotationList = () => {
                   <td>{quotation.customer?.name}</td>
                   <td>{formatDate(quotation.date.split('T')[0])}</td>
                   <td>Rs {formatNumberWithCommas(quotation.grandTotal)}</td>
+                  <td>
+                    {quotation.sales && (
+                      <div>
+                        {quotation.sales.stage}
+                        {quotation.sales.followUp && (
+                          <div>{formatDate(quotation.sales.followUp)}</div>
+                        )}
+                      </div>
+                    )}
+                    <button onClick={() => navigate('/admin/sales', { state: { quotation } })}>
+                      Follow up
+                    </button>
+                  </td>
                   <td>
                     <button onClick={() => handlePrint(quotation)}>Print</button>
                   </td>
