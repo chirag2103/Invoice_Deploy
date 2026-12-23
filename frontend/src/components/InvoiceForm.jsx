@@ -26,12 +26,8 @@ import { uomList } from '../services/helper';
 import { getErrorMessage } from '../services/apiError';
 import { getPdfExtras } from '../services/pdfPayload';
 
-const DEFAULT_PAYMENT_TERMS = [
-  'Payment is due within 45 days from the invoice date.',
-  'Interest at 28% per annum will be charged on overdue payments after the credit period.',
-  'Any quantity or quality concern must be reported in writing within 7 days of receipt of goods.',
-].join('\n');
-
+import { DEFAULT_PAYMENT_TERMS } from '../services/invoiceTerms';
+import { Scan } from './AssistantMedia';
 const InvoiceForm = () => {
   const apiUrl = process.env.REACT_APP_API_URL;
   const token = localStorage.getItem('token');
@@ -42,6 +38,10 @@ const InvoiceForm = () => {
   const location = useLocation();
   const addBtnRef = useRef(null);
 
+  const [assistant] = useState(() => {
+    const draft = location.state?.assistant;
+    return draft && draft.owner === user._id && draft.expires > Date.now() ? draft : null;
+  });
   const isEdit = Boolean(location.state?.invoice);
   const invoiceToEdit = location.state?.invoice;
   const challanData = location.state?.fromChallan;
@@ -99,6 +99,25 @@ const InvoiceForm = () => {
   // ---------------- INITIAL LOAD ----------------
   useEffect(() => {
     dispatch(fetchCustomersForPicker());
+    if (assistant) {
+      dispatch(clearAllData());
+      if (assistant.customer) dispatch(setCustomer(assistant.customer));
+      dispatch(setGst(assistant.gst));
+      dispatch(setGstType(assistant.gstType));
+      dispatch(setInvoiceDiscount(assistant.invoiceDiscount || 0));
+      assistant.invoiceProducts.forEach(item => dispatch(addProduct(item)));
+      setDate(assistant.date);
+      setOrderNo(assistant.orderNo || '');
+      setOrderDate(assistant.orderDate || '');
+      setDeliveryDate(assistant.deliveryDate || '');
+      setDestination(assistant.destination || '');
+      if (assistant.shipTo) {
+        setSameAsBillTo(false);
+        setShipToName(assistant.shipTo.name || '');
+        setShipToAddress(assistant.shipTo.address || '');
+        setShipToGst(assistant.shipTo.gstNo || '');
+      }
+    }
 
     if (isFromQuotation && quotationData) {
       dispatch(setCustomer(quotationData.customer));
@@ -139,7 +158,7 @@ const InvoiceForm = () => {
         dispatch(addProduct({ name: p.name, hsn: p.hsn || '', quantity: p.quantity, rate: 0, discount: 0, uom: p.uom }))
       );
     }
-  }, [dispatch, isEdit, isFromQuotation, quotationData, isFromProforma, proformaData, challanData]);
+  }, [assistant, dispatch, isEdit, isFromQuotation, quotationData, isFromProforma, proformaData, challanData]);
 
   useEffect(() => {
     if (!isEdit && date) dispatch(fetchBillNo(date));
@@ -235,7 +254,7 @@ const InvoiceForm = () => {
         deliveryDate, disDocNo, dispatchedThrough, destination,
         shipTo: sameAsBillTo ? null : { name: shipToName, address: shipToAddress, gstNo: shipToGst },
       };
-      const { data } = await api.post(`${apiUrl}/api/invoice/new`, payload, {
+      const { data } = await api.post(assistant ? '/api/ai/confirm' : `${apiUrl}/api/invoice/new`, assistant ? { ...payload, kind: 'invoice', id: assistant.id } : payload, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const savedInvoice = data.invoice;
@@ -387,6 +406,7 @@ const InvoiceForm = () => {
         <div className='form-group'>
           <label className='form-label'>GST Type</label>
           <select className='form-select' value={gstType} onChange={(e) => dispatch(setGstType(e.target.value))}>
+            {assistant?.imported && <option value=''>Select GST type</option>}
             <option value='intraState'>CGST + SGST (Intra-State)</option>
             <option value='interState'>IGST (Inter-State)</option>
           </select>
@@ -441,6 +461,7 @@ const InvoiceForm = () => {
 
         {/* Products Table */}
         <h3 className='products-header'>Products</h3>
+        <Scan onAdd={items => items.forEach(item => dispatch(addProduct(item)))} />
         {products.length > 0 ? (
           <table className='products-table'>
             <thead>

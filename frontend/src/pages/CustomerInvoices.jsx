@@ -1,3 +1,4 @@
+import { useBillingRevision } from '../hooks/useBillingRevision';
 import { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -11,6 +12,7 @@ import { getErrorMessage } from '../services/apiError';
 import { useDebouncedValue } from '../hooks/useDebouncedValue';
 
 const CustomerInvoices = () => {
+  const revision = useBillingRevision();
   const { customerId } = useParams();
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -32,7 +34,7 @@ const CustomerInvoices = () => {
   useEffect(() => {
     const request = dispatch(fetchInvoices({ customerId, page, limit, search, sort }));
     return () => request.abort();
-  }, [dispatch, customerId, page, limit, search, sort]);
+  }, [dispatch, customerId, page, limit, search, sort, revision]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -52,7 +54,7 @@ const CustomerInvoices = () => {
       if (!controller.signal.aborted) setPaymentLoading(false);
     });
     return () => controller.abort();
-  }, [customerId, paymentPage, paymentLimit, search, paymentSort]);
+  }, [customerId, paymentPage, paymentLimit, search, paymentSort, revision]);
 
   return (
     <div className='admin-container'>

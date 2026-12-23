@@ -1,10 +1,11 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 
 import ProtectedRoute from './components/ProtectedRoute';
 import PageLoader from './components/PageLoader';
 
+const Assistant = lazy(() => import('./components/Assistant'));
 const InvoiceForm = lazy(() => import('./components/InvoiceForm'));
 const Print = lazy(() => import('./components/Print'));
 const InvoiceList = lazy(() => import('./components/InvoiceList'));
@@ -41,6 +42,11 @@ const ProformaInvoiceList = lazy(() => import('./components/ProformaInvoiceList'
 const CreateProformaInvoice = lazy(() => import('./pages/CreateProformaInvoice'));
 const Profile = lazy(() => import('./pages/Profile'));
 const NotFound = lazy(() => import('./pages/NotFound'));
+
+function DraftPage({ component: Component }) {
+  const location = useLocation();
+  return <Component key={location.state?.assistant?.id || location.search} />;
+}
 
 function App() {
   return (
@@ -89,7 +95,7 @@ function App() {
             path='/admin/invoice/new'
             element={
               <ProtectedRoute>
-                <CreateInvoice />
+                <DraftPage component={CreateInvoice} />
               </ProtectedRoute>
             }
           />
@@ -113,7 +119,7 @@ function App() {
             path='/admin/payment/new'
             element={
               <ProtectedRoute>
-                <Payments />
+                <DraftPage component={Payments} />
               </ProtectedRoute>
             }
           />
@@ -210,7 +216,7 @@ function App() {
             path='/statement/:customerId'
             element={
               <ProtectedRoute>
-                <CustomerStatement />
+                <DraftPage component={CustomerStatement} />
               </ProtectedRoute>
             }
           />
@@ -344,6 +350,7 @@ function App() {
           />
           <Route path='*' element={<NotFound />} />
         </Routes>
+        <Suspense fallback={null}><Assistant /></Suspense>
       </Suspense>
     </Router>
   );

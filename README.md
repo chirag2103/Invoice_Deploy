@@ -175,6 +175,46 @@ npm start --prefix backend
 
 Payments belong to a customer rather than a specific invoice. Voiding an invoice leaves those payments in place, so a customer's balance can become a credit. The original invoice amount remains visible for reference with an excluded-from-totals label. Monthly invoice exports omit void invoices; individual reprints carry a VOID marking.
 
+## Billing assistant and product scanner
+
+After signing in, open **Ask assistant**. Try “ABC Engineering pending payment”, “આજે કેટલું વેચાણ થયું છે?”, “Compare November and December sales”, “Show top five customers”, or “Download invoice 125”. The app calculates balances using opening balances, active invoices and receipts. Sales and collections default to the current April–March financial year. Named months use the latest occurrence through the current month. Report replies show the dates used.
+
+1. Type “Create invoice for ABC Engineering”. Choose a customer if asked.
+2. Enter “Add 5 bearings at 200” or select **Scan products**. The scanner is also available on the invoice form. Photograph one page at a time. The default order is unit rate, description, quantity. Explicit column headings take precedence.
+3. Check every row against the image, correct unclear values, then append the reviewed items. Repeat for additional pages. Try “Change the first item quantity to 6” or “Apply 12% GST”.
+4. Check the customer, date, tax type and total. Confirm to save and download the PDF, or **Edit in full form** for more fields. For a receipt, try “Record 5000 received from ABC Engineering by NEFT”. Each assistant draft has a single confirmation ID. After a connection failure, check the list before creating another draft.
+
+**Speak** records up to 30 seconds in a supported browser on HTTPS or localhost. Stop recording, check the English, Gujarati or mixed transcript, then send it. Recognition quality varies. Manual typing and the existing forms remain available. Drafts live in browser memory for 30 minutes and are cleared on logout or reload. Closing the assistant hides the draft.
+
+### Cloud setup
+
+Use the AI settings in [backend/.env.example](backend/.env.example) in the server environment or ignored config file. Restart the backend after changes. Set `AI_ENABLED=true`, `AI_FREE_ONLY=true` and `AI_AUTO_FALLBACK=true`. Supply one or more of `GEMINI_API_KEY`, the pair `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, or `OPENROUTER_API_KEY`. Cloudflare needs Workers AI access. Never put credentials in frontend variables.
+
+The comma-separated `AI_CHAT_PROVIDERS`, `AI_VISION_PROVIDERS` and `AI_VOICE_PROVIDERS` settings control preference. The backend supports Gemini 3.1 Flash Lite, Cloudflare Workers AI, and OpenRouter Free. The message composer offers Gemini and Cloudflare. Cloudflare uses Llama 3.1 8B Fast for text, Mistral Small 3.1 for images and Whisper Large V3 Turbo for audio. Voice skips OpenRouter. Missing credentials are skipped. Disabling cloud inference still allows built-in commands.
+
+Recognized commands run locally on the app server. Use the model picker in the message composer to select Gemini or Cloudflare for requests that need cloud processing. Cloudflare is the default for customer documents. Use Gemini Free with sample data under its data-use terms. Gemini can fall back to Cloudflare when unavailable. OpenRouter configuration remains available for backend benchmarking.
+
+Attach a photo or a PDF from the composer and send it with an optional note. The browser renders up to 10 PDF pages from a file under 16 MB and sends the page images for extraction. The assistant prepares the invoice items and available order, delivery, and shipping details. It matches a buyer against active customers by GSTIN or exact name. Choose a customer if there is no unique match. Review the extracted values and select the tax rate and type if the document did not establish them. You can then confirm the draft or open it in the full invoice form. Files are processed without saving the source document. Usage shows the configured assistant providers, calls, and cooldowns.
+
+Use accounts on free plans with billing disabled. The app selects free-capable models, limits OpenRouter to zero-priced routes and never upgrades a plan. It cannot verify or cap charges on a Gemini or Cloudflare account with billing already enabled. The assistant tries the next eligible service on an error or invalid response. If none succeeds, use manual entry. The authenticated API under `/api/ai` offers POST routes `chat`, `scan-products`, `transcribe`, `import-page`, `import-customers` and `confirm`, and GET `usage`. Only confirmation can write a billing record.
+
+### Reproducing the provider comparison
+
+Run `node scripts/benchmarkAssistant.js` from `backend/` with free-tier credentials. This sends 40 synthetic classification prompts per provider and consumes quota. Pass `gemini` or `cloudflare` to select one provider and an optional zero-based starting index to resume. For non-sensitive media, put files and a JSON array named `cases.json` under the ignored `backend/ai-samples/` directory. Each file is sent to both providers when running the full benchmark.
+
+Run `node scripts/benchmarkAssistant.js --local-only` to check the command parser without provider calls. Run `node scripts/benchmarkAssistant.js --media-only` to compare the two providers on just the photos and recordings in the manifest. Use `openrouter` to test the optional backup separately for text or photos. The benchmark reports exact matches, unavailable replies, and average and peak response times by capability.
+
+```json
+[
+  {"kind":"vision","file":"items.jpg","mime":"image/jpeg","expected":{"items":[{"name":"Bearing","quantity":5,"rate":200}]}},
+  {"kind":"voice","file":"receipt.wav","mime":"audio/wav","expected":{"text":"Record a payment of 5000 from Example Engineering"}}
+]
+```
+
+The initial live comparison measured action labels only. Gemini matched 35 of 40 across two batches, including a paced retry after the first batch stalled. Cloudflare matched 27 of 40. Invalid or unavailable replies counted as misses. Both read all five rows across two synthetic images and correctly transcribed the amount in one synthesized English receipt. The second image tested explicit headings, decimal values, and a product code. Vision timings varied by image. Gemini took 1.70 and 2.99 seconds, and Cloudflare took 3.13 and 2.71 seconds. Audio took 2.05 seconds on Gemini and 2.83 seconds on Cloudflare. A separate test simulated a Gemini quota error and successfully used Cloudflare.
+
+The local parser handled all 30 supported prompts without calling an AI provider. It also redirected seven unsupported commands to help. Three unsupported prompts still needed classification. In a live smoke test, OpenRouter classified a balance prompt correctly in 10.7 seconds and returned a rate limit for the image request. It remains an optional backup. The real-media comparison is pending handwritten samples and Gujarati or mixed-language recordings.
+
 ## Existing data and migrations
 
 Switching branches or updating application files does not itself migrate or replace MongoDB data. The database selected by `MONGOURI` determines which records the app uses. Existing invoices without a status continue to be treated as active. Historical invoices without a printing snapshot use available current profile/customer data; historical values are not invented.

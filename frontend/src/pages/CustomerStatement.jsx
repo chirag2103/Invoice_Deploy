@@ -1,3 +1,4 @@
+import { useBillingRevision } from '../hooks/useBillingRevision';
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import AdminSidebar from '../components/AdminSidebar';
@@ -11,6 +12,7 @@ import {
 } from '../services/helper';
 
 const CustomerStatement = () => {
+  const revision = useBillingRevision();
   const apiUrl = process.env.REACT_APP_API_URL;
   const token = localStorage.getItem('token');
   const user = JSON.parse(localStorage.getItem('user') || '{}');
@@ -19,11 +21,14 @@ const CustomerStatement = () => {
   const [statementData, setStatementData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [fromDate, setFromDate] = useState(getFinancialYearStartDate());
-  const [toDate, setToDate] = useState(getTodayDate());
+  const query = new URLSearchParams(window.location.search);
+  const start = query.get('from') || getFinancialYearStartDate();
+  const end = query.get('to') || getTodayDate();
+  const [fromDate, setFromDate] = useState(start);
+  const [toDate, setToDate] = useState(end);
   const [appliedRange, setAppliedRange] = useState({
-    fromDate: getFinancialYearStartDate(),
-    toDate: getTodayDate(),
+    fromDate: start,
+    toDate: end,
   });
 
   useEffect(() => {
@@ -56,7 +61,7 @@ const CustomerStatement = () => {
     };
 
     fetchCustomerStatement();
-  }, [apiUrl, customerId, token, appliedRange]);
+  }, [apiUrl, customerId, token, appliedRange, revision]);
 
   const handleApplyFilters = () => {
     setAppliedRange({ fromDate, toDate });

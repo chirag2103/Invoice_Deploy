@@ -1,3 +1,4 @@
+import { useBillingRevision } from '../hooks/useBillingRevision';
 import { savedDocumentPdf } from '../services/savedDocumentPdf';
 import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
@@ -13,6 +14,7 @@ import {
 import { getPdfExtras } from '../services/pdfPayload';
 
 const InvoiceList = () => {
+  const revision = useBillingRevision();
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const {
@@ -63,7 +65,7 @@ const InvoiceList = () => {
         financialYear: selectedFinancialYear || undefined,
       })
     );
-  }, [dispatch, page, limit, search, sort, selectedFinancialYear, currentFinancialYear]);
+  }, [dispatch, page, limit, search, sort, selectedFinancialYear, currentFinancialYear, revision]);
 
   const handlePrint = async (invoice, invoicefor) => {
     const { generateInvoicePDF } = await import(

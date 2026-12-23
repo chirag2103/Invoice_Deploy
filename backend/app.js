@@ -9,6 +9,7 @@ import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 
 import config from './config/index.js';
+import aiRouter from './routes/aiRoute.js';
 import healthRouter from './routes/healthRoute.js';
 import analyticsRouter from './routes/analyticsRoute.js';
 import customerRouter from './routes/customerRoute.js';
@@ -77,6 +78,7 @@ app.use(
   })
 );
 
+app.use('/api/ai', aiRouter);
 app.use('/api', userRouter);
 app.use('/api/analytics', analyticsRouter);
 app.use('/api/purchase', purchaseInvoiceRouter);

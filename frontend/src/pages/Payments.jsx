@@ -1,4 +1,6 @@
+import { useBillingRevision } from '../hooks/useBillingRevision';
 import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useDispatch, useSelector } from 'react-redux';
 import AdminSidebar from '../components/AdminSidebar';
@@ -18,6 +20,7 @@ const initialForm = {
 };
 
 const Payments = () => {
+  const revision = useBillingRevision();
   const apiUrl = process.env.REACT_APP_API_URL;
   const dispatch = useDispatch();
   const pickerLoading = useSelector((state) => state.customers.customerOptionsLoading);
@@ -27,7 +30,14 @@ const Payments = () => {
     (state) => state.payment
   );
 
-  const [formData, setFormData] = useState(initialForm);
+  const location = useLocation();
+  const owner = useSelector(state => state.user.user?._id);
+  const [formData, setFormData] = useState(() => {
+    const d = location.state?.assistant;
+    return d && d.owner === owner && d.expires > Date.now() ? {
+      customer: d.customer._id, amountPaid: d.amountPaid, date: d.date, remarks: d.remarks, id: d.id
+    } : initialForm;
+  });
   const [editingId, setEditingId] = useState(null);
   const [searchInput, setSearchInput] = useState('');
   const search = useDebouncedValue(searchInput, 300);
@@ -41,7 +51,7 @@ const Payments = () => {
 
   useEffect(() => {
     dispatch(fetchPayments({ page, limit, search, sort }));
-  }, [dispatch, page, limit, search, sort]);
+  }, [dispatch, page, limit, search, sort, revision]);
 
   const resetForm = () => {
     setFormData(initialForm);
@@ -53,6 +63,8 @@ const Payments = () => {
     try {
       if (editingId) {
         await api.put(`${apiUrl}/api/payment/${editingId}`, formData);
+      } else if (formData.id) {
+        await api.post('/api/ai/confirm', { ...formData, kind: 'payment', amountPaid: Number(formData.amountPaid) });
       } else {
         await api.post(`${apiUrl}/api/payment/new`, formData);
       }

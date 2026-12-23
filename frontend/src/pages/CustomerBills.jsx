@@ -1,3 +1,4 @@
+import { useBillingRevision } from '../hooks/useBillingRevision';
 import { Link } from 'react-router-dom';
 import { getErrorMessage } from '../services/apiError';
 import React, { useEffect, useState } from 'react';
@@ -7,6 +8,7 @@ import { formatNumberWithCommas } from '../services/helper.js';
 import { ListToolbar, PaginationControls } from '../components/ListControls';
 
 const CustomerBills = () => {
+  const revision = useBillingRevision();
   const apiUrl = process.env.REACT_APP_API_URL;
   const token = localStorage.getItem('token');
   const [customers, setCustomers] = useState([]);
@@ -45,7 +47,7 @@ const CustomerBills = () => {
     }
     fetchCustomerBillingInfo();
     return () => controller.abort();
-  }, [apiUrl, token, page, limit, search, hideZeroBalance]);
+  }, [apiUrl, token, page, limit, search, hideZeroBalance, revision]);
 
   const filteredCustomers = customers;
   const totalBill = totals.totalBill || 0;

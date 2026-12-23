@@ -1,3 +1,4 @@
+import { useBillingRevision } from '../hooks/useBillingRevision';
 import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { HiTrendingDown, HiTrendingUp } from 'react-icons/hi';
@@ -49,6 +50,7 @@ const buildMonthDateRange = (monthKey) => {
 };
 
 const Dashboard = () => {
+  const revision = useBillingRevision();
   const dispatch = useDispatch();
   const [downloadingMonth, setDownloadingMonth] = useState(null);
   const user = JSON.parse(localStorage.getItem('user') || '{}');
@@ -66,7 +68,7 @@ const Dashboard = () => {
     if (selectedFy) {
       dispatch(fetchFinancialYearAnalytics(selectedFy));
     }
-  }, [dispatch, selectedFy]);
+  }, [dispatch, selectedFy, revision]);
 
   const handleDownloadMonthInvoices = async (monthData, invoicefor) => {
     if (!monthData.invoiceCount || downloadingMonth) {
